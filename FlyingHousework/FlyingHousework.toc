@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Flying Housework
+## Notes: Viser flytid og foreslår husarbeid med profftips mens du sitter på flight path.
+## Author: Vegard
+## Version: 1.0.0
+## SavedVariables: FlyingHouseworkDB
+
+FlightTimes.lua
+Chores.lua
+Engine.lua
+UI.lua
