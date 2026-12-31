@@ -1,11 +1,183 @@
--- Flying Housework: Flytid-database og ruteberegning for World of Warcraft: Forever.
--- Inneholder kjente flytider i Azeroth (Classic), og lærer automatisk nye ruter
--- første gang du flyr dem.
+-- Flying Housework: Localization (EN/NO), flight time database, and route estimator
+-- for World of Warcraft: Forever.
 
 local _, NS = ...
 
--- Fjerner sone-suffiks etter komma (f.eks. "Auberdine, Darkshore" -> "Auberdine")
--- og normaliserer "City"-suffiks for stødig oppslag.
+-- ===========================================================================
+-- Localization (English default + Norwegian)
+-- ===========================================================================
+NS.Strings = {
+    en = {
+        ADDON_TITLE        = "Flying Housework",
+        ROUTE_READY        = "Ready for your next flight",
+        NO_ACTIVE_FLIGHT   = "No active flight",
+        BTN_DONE           = "I have done that",
+        BTN_NEXT           = "New tip",
+        SKILL_BAR          = "Housework %d/%d",
+        STATS_MINUTES      = "Today: %s  ·  Total: %s",
+        UPCOMING_READY     = "Follow-up ready: %s",
+        UPCOMING_WAIT      = "Next follow-up: %s (in ~%d min)",
+        FOLLOWUP_BADGE     = "Follow-up  ·  %s (%s)",
+        FOLLOWUP_DEFAULT   = "Follow-up",
+        META_NEW           = "not done yet",
+        META_LAST          = "last %s",
+        PROTIP_DEFAULT     = "Pro tip",
+        FLIGHT_UNKNOWN     = "Timing new route — est. %s",
+        FLIGHT_START       = "Flight time: %s (%s)",
+        FLIGHT_REMAINING   = "Time left: %s",
+        FLIGHT_SOON        = "Landing soon! %s",
+        FLIGHT_OVERRUN     = "Landing soon · elapsed %s",
+        FLIGHT_LANDED      = "Landed in %s (%s) — did you make it?",
+        ORIGIN_FALLBACK    = "Departure",
+        DEST_FALLBACK      = "Destination",
+        TOOLTIP_FLIGHT     = "Flight time: %s (%s)  ·  Flying Housework",
+        SOUND_TT_TITLE     = "Landing chime",
+        SOUND_TT_ON        = "On: plays a sound 15s before and upon landing.",
+        SOUND_TT_OFF       = "Off: click to enable landing chimes.",
+        LANG_TT_TITLE      = "Language / Språk",
+        LANG_TT_BODY       = "Current: English. Click to switch to Norwegian (or use /language).",
+        CHAT_SKILL_UP      = "|cff6699ffYour skill in Housework has increased to %d.|r",
+        CHAT_FOLLOWUP_ADD  = "|cffffd100Flying Housework:|r Queued follow-up \"%s\" in ~%d min.",
+        CHAT_SOUND_ON      = "|cffffd100Flying Housework:|r Landing sound is now ON.",
+        CHAT_SOUND_OFF     = "|cffffd100Flying Housework:|r Landing sound is now OFF.",
+        CHAT_LANG_SET      = "|cffffd100Flying Housework:|r Language set to English.",
+        CHAT_LANG_USAGE    = "|cffffd100Flying Housework:|r Current language: English. Use /language en or /language no.",
+        CHAT_TEST_START    = "|cffffd100Flying Housework:|r Started test flight (%d sec).",
+        CHAT_NO_OPEN_CHORE = "|cffffd100Flying Housework:|r No chore open. Type /fh to show one.",
+        CHAT_LAUNDRY_SET   = "|cffffd100Flying Housework:|r Follow-up \"Hang up the laundry\" ready in ~%d min.",
+        CHAT_POS_RESET     = "|cffffd100Flying Housework:|r Window position reset to center.",
+        CHAT_STATUS_HEAD   = "|cffffd100Flying Housework:|r Housework %d/%d · Time today: %s (total %s) · Learned routes: %d",
+        CHAT_STATUS_NONE   = "  No active follow-ups right now.",
+        CHAT_STATUS_ITEM   = "  · Follow-up: %s (%s)",
+        CHAT_READY_NOW     = "ready now!",
+        CHAT_IN_MIN        = "in ~%d min",
+        CHAT_HELP_HEADER   = "|cffffd100Flying Housework commands:|r",
+        CHAT_HELP_1        = "  /fh                – show/hide window",
+        CHAT_HELP_2        = "  /fh test [sec]     – simulate a flight (e.g. /fh test 90)",
+        CHAT_HELP_3        = "  /fh done           – mark chore done & get a new tip",
+        CHAT_HELP_4        = "  /fh next           – skip to another tip",
+        CHAT_HELP_5        = "  /language [en|no]  – switch language (or /fh language)",
+        CHAT_HELP_6        = "  /fh laundry [min]  – queue a laundry hang-up reminder",
+        CHAT_HELP_7        = "  /fh sound          – toggle landing chime",
+        CHAT_HELP_8        = "  /fh status         – show skill, minutes and follow-ups",
+        CHAT_HELP_9        = "  /fh resetpos       – re-center the window",
+        AGO_MIN            = "%d min ago",
+        AGO_HR_MIN         = "%dh %dm ago",
+        AGO_HR             = "%dh ago",
+        AGO_DAYS           = "%d days ago",
+        DUR_MIN            = "%d min",
+        DUR_HR_MIN         = "%dh %dm",
+        DUR_HR             = "%dh",
+        LAUNDRY_REASON     = "You started the laundry",
+        CAT_klesvask       = "Laundry",
+        CAT_kjokken        = "Kitchen",
+        CAT_bad            = "Bathroom",
+        CAT_rydding        = "Tidying",
+        CAT_vedlikehold    = "Maintenance",
+    },
+    no = {
+        ADDON_TITLE        = "Flying Housework",
+        ROUTE_READY        = "Klar for neste flytur",
+        NO_ACTIVE_FLIGHT   = "Ingen aktiv flytur",
+        BTN_DONE           = "Har gjort det",
+        BTN_NEXT           = "Nytt tips",
+        SKILL_BAR          = "Husarbeid %d/%d",
+        STATS_MINUTES      = "I dag: %s  ·  Totalt: %s",
+        UPCOMING_READY     = "Oppfølging klar: %s",
+        UPCOMING_WAIT      = "Neste oppfølging: %s (om ca. %d min)",
+        FOLLOWUP_BADGE     = "Oppfølging  ·  %s (%s)",
+        FOLLOWUP_DEFAULT   = "Oppfølging",
+        META_NEW           = "ny oppgave",
+        META_LAST          = "sist %s",
+        PROTIP_DEFAULT     = "Profftips",
+        FLIGHT_UNKNOWN     = "Måler ny rute — ca. %s",
+        FLIGHT_START       = "Flytid: %s (%s)",
+        FLIGHT_REMAINING   = "Flytid igjen: %s",
+        FLIGHT_SOON        = "Snart framme! %s",
+        FLIGHT_OVERRUN     = "Snart framme · fløyet %s",
+        FLIGHT_LANDED      = "Landet i %s (%s) — rakk du det?",
+        ORIGIN_FALLBACK    = "Avgang",
+        DEST_FALLBACK      = "Destinasjon",
+        TOOLTIP_FLIGHT     = "Flytid: %s (%s)  ·  Flying Housework",
+        SOUND_TT_TITLE     = "Landingslyd",
+        SOUND_TT_ON        = "På: spiller lyd 15 sek før og ved landing.",
+        SOUND_TT_OFF       = "Av: klikk for å slå på landingsvarsel.",
+        LANG_TT_TITLE      = "Språk / Language",
+        LANG_TT_BODY       = "Valgt: Norsk. Klikk for å bytte til engelsk (eller bruk /language).",
+        CHAT_SKILL_UP      = "|cff6699ffFerdigheten din i Husarbeid har økt til %d.|r",
+        CHAT_FOLLOWUP_ADD  = "|cffffd100Flying Housework:|r Lagt inn oppfølging «%s» om ca. %d min.",
+        CHAT_SOUND_ON      = "|cffffd100Flying Housework:|r Landingslyd er nå PÅ.",
+        CHAT_SOUND_OFF     = "|cffffd100Flying Housework:|r Landingslyd er nå AV.",
+        CHAT_LANG_SET      = "|cffffd100Flying Housework:|r Språk satt til norsk.",
+        CHAT_LANG_USAGE    = "|cffffd100Flying Housework:|r Valgt språk: Norsk. Bruk /language en eller /language no.",
+        CHAT_TEST_START    = "|cffffd100Flying Housework:|r Startet testflytur (%d sek).",
+        CHAT_NO_OPEN_CHORE = "|cffffd100Flying Housework:|r Ingen oppgave oppe. Skriv /fh for å åpne.",
+        CHAT_LAUNDRY_SET   = "|cffffd100Flying Housework:|r Oppfølging «Heng opp klesvasken» klar om ca. %d min.",
+        CHAT_POS_RESET     = "|cffffd100Flying Housework:|r Vinduet er sentrert igjen.",
+        CHAT_STATUS_HEAD   = "|cffffd100Flying Housework:|r Husarbeid %d/%d · Tid i dag: %s (totalt %s) · Lærte ruter: %d",
+        CHAT_STATUS_NONE   = "  Ingen aktive oppfølginger akkurat nå.",
+        CHAT_STATUS_ITEM   = "  · Oppfølging: %s (%s)",
+        CHAT_READY_NOW     = "klar nå!",
+        CHAT_IN_MIN        = "om ca. %d min",
+        CHAT_HELP_HEADER   = "|cffffd100Flying Housework kommandoer:|r",
+        CHAT_HELP_1        = "  /fh                – åpne/lukk vinduet",
+        CHAT_HELP_2        = "  /fh test [sek]     – test en flytur (f.eks. /fh test 90)",
+        CHAT_HELP_3        = "  /fh done           – marker ferdig og få nytt tips",
+        CHAT_HELP_4        = "  /fh next           – hopp til et nytt tips",
+        CHAT_HELP_5        = "  /language [en|no]  – bytt språk (eller /fh language)",
+        CHAT_HELP_6        = "  /fh vask [min]     – legg inn påminnelse om å henge opp vask",
+        CHAT_HELP_7        = "  /fh lyd            – slå landingsvarsel av/på",
+        CHAT_HELP_8        = "  /fh status         – vis ferdighet, minutter og oppfølginger",
+        CHAT_HELP_9        = "  /fh resetpos       – sentrer vinduet igjen",
+        AGO_MIN            = "%d min siden",
+        AGO_HR_MIN         = "%d t %d min siden",
+        AGO_HR             = "%d t siden",
+        AGO_DAYS           = "%d dager siden",
+        DUR_MIN            = "%d min",
+        DUR_HR_MIN         = "%d t %d min",
+        DUR_HR             = "%d t",
+        LAUNDRY_REASON     = "Du satte på klesvasken",
+        CAT_klesvask       = "Klesvask",
+        CAT_kjokken        = "Kjøkken",
+        CAT_bad            = "Bad",
+        CAT_rydding        = "Rydding",
+        CAT_vedlikehold    = "Vedlikehold",
+    },
+}
+
+function NS.GetLang()
+    if NS.db and NS.db.settings and NS.db.settings.lang == "no" then
+        return "no"
+    end
+    return "en"
+end
+
+function NS.T(key, ...)
+    local lang = NS.GetLang()
+    local tbl = NS.Strings[lang] or NS.Strings.en
+    local str = tbl[key] or NS.Strings.en[key] or key
+    if select("#", ...) > 0 then
+        return string.format(str, ...)
+    end
+    return str
+end
+
+function NS.FormatDurationMinutes(totalMins)
+    local mins = math.max(0, math.floor(totalMins or 0))
+    if mins < 60 then
+        return NS.T("DUR_MIN", mins)
+    end
+    local h = math.floor(mins / 60)
+    local m = mins % 60
+    if m == 0 then
+        return NS.T("DUR_HR", h)
+    end
+    return NS.T("DUR_HR_MIN", h, m)
+end
+
+-- ===========================================================================
+-- Flight node normalization & Classic Azeroth duration database
+-- ===========================================================================
 function NS.NormalizeNodeName(name)
     if not name or name == "" then return "" end
     local short = name:match("^([^,]+)") or name
@@ -18,12 +190,9 @@ function NS.MakeRouteKey(src, dst)
     return NS.NormalizeNodeName(src) .. "->" .. NS.NormalizeNodeName(dst)
 end
 
--- Kjente flytider i sekunder (Classic Azeroth).
--- Eventuelle WoW: Forever-spesifikke ruter estimeres ut fra avstand første gang
--- og lagres med eksakt målt tid når du lander.
 NS.DefaultFlightTimes = {
     Alliance = {
-        -- Kalimdor (spesielt grundig for nattalv / nordlige Kalimdor)
+        -- Kalimdor
         ["Rut'theran Village->Auberdine"] = 85,
         ["Auberdine->Rut'theran Village"] = 84,
         ["Auberdine->Astranaar"] = 167,
@@ -107,7 +276,7 @@ NS.DefaultFlightTimes = {
         ["Marshal's Refuge->Cenarion Hold"] = 100,
         ["Cenarion Hold->Marshal's Refuge"] = 96,
 
-        -- Eastern Kingdoms (Alliance)
+        -- Eastern Kingdoms
         ["Stormwind->Ironforge"] = 205,
         ["Ironforge->Stormwind"] = 210,
         ["Stormwind->Sentinel Hill"] = 78,
@@ -198,7 +367,7 @@ NS.DefaultFlightTimes = {
         ["Morgan's Vigil->Thorium Point"] = 104,
     },
     Horde = {
-        -- Kalimdor (Horde)
+        -- Kalimdor
         ["Orgrimmar->Crossroads"] = 110,
         ["Crossroads->Orgrimmar"] = 142,
         ["Orgrimmar->Thunder Bluff"] = 207,
@@ -241,7 +410,7 @@ NS.DefaultFlightTimes = {
         ["Marshal's Refuge->Gadgetzan"] = 105,
         ["Gadgetzan->Cenarion Hold"] = 197,
         ["Cenarion Hold->Gadgetzan"] = 200,
-        -- Eastern Kingdoms (Horde)
+        -- Eastern Kingdoms
         ["Undercity->Tarren Mill"] = 139,
         ["Tarren Mill->Undercity"] = 139,
         ["Undercity->The Sepulcher"] = 106,
@@ -275,11 +444,6 @@ NS.DefaultFlightTimes = {
     },
 }
 
--- Slår opp flytid i prioritert rekkefølge:
--- 1) Lært fra dine egne flyturer i WoW: Forever
--- 2) Innebygd Classic Azeroth-tabell
--- 3) Avstandsbasert estimat fra taxi-kartet
--- Returnerer: sekunder, kilde ("learned" | "known" | "estimated" | "unknown")
 function NS.LookupFlightDuration(faction, src, dst, routeDist)
     local db = NS.db
     local key = NS.MakeRouteKey(src, dst)
@@ -294,7 +458,6 @@ function NS.LookupFlightDuration(faction, src, dst, routeDist)
         return defaults[key], "known"
     end
 
-    -- Fallback: sjekk begge faksjoner i tilfelle nøytrale noder (Ratchet, Booty Bay, Gadgetzan osv.)
     local other = (faction == "Alliance") and "Horde" or "Alliance"
     if NS.DefaultFlightTimes[other] and NS.DefaultFlightTimes[other][key] then
         return NS.DefaultFlightTimes[other][key], "known"
@@ -310,7 +473,6 @@ function NS.LookupFlightDuration(faction, src, dst, routeDist)
     return 180, "unknown"
 end
 
--- Formaterer sekunder som "MM:SS" eller rundet opp til hele minutter for estimat.
 function NS.FormatCountdown(sec, isEstimate)
     sec = math.max(0, math.ceil(sec or 0))
     local m = math.floor(sec / 60)
@@ -321,8 +483,7 @@ function NS.FormatCountdown(sec, isEstimate)
     return string.format("%d:%02d", m, s)
 end
 
--- Runder opp til hele minutter (f.eks. 130 sek -> "3 min") til lesbar tekst.
 function NS.FormatMinutesUp(sec)
     local mins = math.max(1, math.ceil((sec or 60) / 60))
-    return string.format("%d min", mins)
+    return NS.T("DUR_MIN", mins)
 end

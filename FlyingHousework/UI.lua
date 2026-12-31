@@ -1,25 +1,23 @@
--- Flying Housework: World of Warcraft: Forever-grensesnitt, tooltip-hook og slash-kommandoer.
+-- Flying Housework: World of Warcraft: Forever UI, Taxi tooltip hook,
+-- language switcher (/language and /fh language), and slash commands.
 
 local ADDON_NAME, NS = ...
 
 NS.UI = {}
 
 local MEDIA_PATH = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\"
-local FRAME_WIDTH = 376
+local FRAME_WIDTH = 382
 local MAX_SKILL = 300
 
 local mainFrame
 local currentChore
 local currentFollowUp
 
--- ===========================================================================
--- Hjelpere for farger og tekst
--- ===========================================================================
-local INK_DARK   = { 0.16, 0.09, 0.03 }  -- Klassisk mørk brun quest-blekk
-local INK_BODY   = { 0.22, 0.13, 0.06 }  -- Lesbar sepia-tekst på pergament
-local INK_MUTED  = { 0.42, 0.27, 0.14 }  -- Sekundærtekst
-local GOLD_TEXT  = { 1.00, 0.82, 0.00 }  -- Klassisk WoW-gull
-local CREAM_TEXT = { 0.96, 0.91, 0.78 }  -- Lys kremtekst på mørk banner
+local INK_DARK   = { 0.16, 0.09, 0.03 }
+local INK_BODY   = { 0.22, 0.13, 0.06 }
+local INK_MUTED  = { 0.42, 0.27, 0.14 }
+local GOLD_TEXT  = { 1.00, 0.82, 0.00 }
+local CREAM_TEXT = { 0.96, 0.91, 0.78 }
 
 local function ApplyFramePosition(f)
     f:ClearAllPoints()
@@ -27,7 +25,8 @@ local function ApplyFramePosition(f)
     if pos and pos.point and pos.x and pos.y then
         f:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x, pos.y)
     else
-        f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -80, -140)
+        -- Default: dead center of screen (slightly above vertical middle)
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
     end
 end
 
@@ -40,7 +39,7 @@ local function SaveFramePosition(f)
 end
 
 -- ===========================================================================
--- Bygg hovedvinduet i klassisk World of Warcraft: Forever-stil
+-- Build main WoW: Forever frame
 -- ===========================================================================
 local function BuildMainFrame()
     if mainFrame then return mainFrame end
@@ -60,7 +59,6 @@ local function BuildMainFrame()
         SaveFramePosition(self)
     end)
 
-    -- Ytre Blizzard Classic-ramme (naglet jern/gull)
     if f.SetBackdrop then
         f:SetBackdrop({
             bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -74,7 +72,7 @@ local function BuildMainFrame()
         f:SetBackdropBorderColor(0.95, 0.88, 0.72, 1)
     end
 
-    -- Håndmalt klassisk pergamentbakgrunn inne i rammen
+    -- Hand-painted Classic Quest parchment background
     local parchment = f:CreateTexture(nil, "BACKGROUND", nil, 1)
     parchment:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -54)
     parchment:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 10)
@@ -82,7 +80,7 @@ local function BuildMainFrame()
     parchment:SetTexCoord(0.02, 0.98, 0.02, 0.98)
     f.parchment = parchment
 
-    -- Toppbanner (mørk lær & antikk bronse)
+    -- Hand-painted dark leather & bronze header plate
     local headerBg = f:CreateTexture(nil, "ARTWORK", nil, 1)
     headerBg:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -10)
     headerBg:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -10)
@@ -91,44 +89,42 @@ local function BuildMainFrame()
     headerBg:SetTexCoord(0.02, 0.98, 0.06, 0.94)
     f.headerBg = headerBg
 
-    -- Subtil gull-skillelinje mellom banner og pergament
     local headerLine = f:CreateTexture(nil, "ARTWORK", nil, 2)
     headerLine:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -55)
     headerLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -55)
     headerLine:SetHeight(2)
     headerLine:SetColorTexture(0.62, 0.45, 0.16, 0.85)
 
-    -- Spesiallaget WoW-medaljong (griff + kost) i øvre venstre hjørne
+    -- Custom gryphon + broom medallion crest
     local crest = f:CreateTexture(nil, "OVERLAY", nil, 3)
     crest:SetSize(62, 62)
     crest:SetPoint("TOPLEFT", f, "TOPLEFT", -6, 6)
     crest:SetTexture(MEDIA_PATH .. "crest.tga")
     f.crest = crest
 
-    -- Tittel & rutenavn i toppbanneret
     local titleText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     titleText:SetPoint("TOPLEFT", f, "TOPLEFT", 62, -16)
-    titleText:SetPoint("RIGHT", f, "RIGHT", -62, 0)
+    titleText:SetPoint("RIGHT", f, "RIGHT", -92, 0)
     titleText:SetJustifyH("LEFT")
     titleText:SetTextColor(GOLD_TEXT[1], GOLD_TEXT[2], GOLD_TEXT[3])
-    titleText:SetText("Flying Housework")
+    titleText:SetText(NS.T("ADDON_TITLE"))
     f.titleText = titleText
 
     local routeText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     routeText:SetPoint("TOPLEFT", titleText, "BOTTOMLEFT", 0, -2)
-    routeText:SetPoint("RIGHT", f, "RIGHT", -62, 0)
+    routeText:SetPoint("RIGHT", f, "RIGHT", -92, 0)
     routeText:SetJustifyH("LEFT")
     routeText:SetTextColor(CREAM_TEXT[1], CREAM_TEXT[2], CREAM_TEXT[3])
-    routeText:SetText("Klar for neste flytur")
+    routeText:SetText(NS.T("ROUTE_READY"))
     f.routeText = routeText
 
-    -- Lukkeknapp (klassisk Blizzard)
+    -- Close button
     local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
     closeBtn:SetScript("OnClick", function() f:Hide() end)
     f.closeBtn = closeBtn
 
-    -- Lydknapp (klassisk bjelleikon: landingsvarsel av/på)
+    -- Landing bell sound toggle
     local soundBtn = CreateFrame("Button", nil, f)
     soundBtn:SetSize(20, 20)
     soundBtn:SetPoint("RIGHT", closeBtn, "LEFT", -3, 0)
@@ -140,22 +136,54 @@ local function BuildMainFrame()
     soundBtn:SetScript("OnClick", function()
         if not NS.db then return end
         NS.db.settings.sound = not NS.db.settings.sound
-        NS.UI.UpdateSoundIcon()
-        local state = NS.db.settings.sound and "på" or "av"
-        print("|cffffd100Flying Housework:|r Landingslyd er nå " .. state .. ".")
+        NS.UI.UpdateHeaderControls()
+        print(NS.db.settings.sound and NS.T("CHAT_SOUND_ON") or NS.T("CHAT_SOUND_OFF"))
     end)
     soundBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Landingslyd", 1, 0.82, 0)
+        GameTooltip:SetText(NS.T("SOUND_TT_TITLE"), 1, 0.82, 0)
         local on = NS.db and NS.db.settings.sound
-        GameTooltip:AddLine(on and "På: spiller lyd 15 sek før og ved landing." or "Av: klikk for å slå på landingsvarsel.", 1, 1, 1, true)
+        GameTooltip:AddLine(on and NS.T("SOUND_TT_ON") or NS.T("SOUND_TT_OFF"), 1, 1, 1, true)
         GameTooltip:Show()
     end)
     soundBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
     f.soundBtn = soundBtn
 
+    -- Compact language toggle button (En / No)
+    local langBtn = CreateFrame("Button", nil, f, template)
+    langBtn:SetSize(28, 20)
+    langBtn:SetPoint("RIGHT", soundBtn, "LEFT", -5, 0)
+    if langBtn.SetBackdrop then
+        langBtn:SetBackdrop({
+            bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true,
+            tileSize = 16,
+            edgeSize = 8,
+            insets = { left = 2, right = 2, top = 2, bottom = 2 },
+        })
+        langBtn:SetBackdropColor(0.14, 0.10, 0.06, 0.9)
+        langBtn:SetBackdropBorderColor(0.72, 0.56, 0.24, 0.9)
+    end
+    local langLabel = langBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    langLabel:SetPoint("CENTER", langBtn, "CENTER", 0, 0)
+    langLabel:SetTextColor(1, 0.88, 0.52)
+    langBtn.label = langLabel
+    langBtn:SetScript("OnClick", function()
+        local nextLang = (NS.GetLang() == "en") and "no" or "en"
+        NS.SetLanguage(nextLang)
+    end)
+    langBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(NS.T("LANG_TT_TITLE"), 1, 0.82, 0)
+        GameTooltip:AddLine(NS.T("LANG_TT_BODY"), 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    langBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f.langBtn = langBtn
+
     -- =======================================================================
-    -- Flytid-nedtellingsbar (StatusBar i klassisk WoW-stil)
+    -- Flight countdown bar
     -- =======================================================================
     local timerHolder = CreateFrame("Frame", nil, f, template)
     timerHolder:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -66)
@@ -186,11 +214,11 @@ local function BuildMainFrame()
     local timerText = timerBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     timerText:SetPoint("CENTER", timerBar, "CENTER", 0, 0)
     timerText:SetShadowOffset(1, -1)
-    timerText:SetText("Ingen aktiv flytur")
+    timerText:SetText(NS.T("NO_ACTIVE_FLIGHT"))
     f.timerText = timerText
 
     -- =======================================================================
-    -- Oppfølgings-merke (vises kun når oppgaven er del av en kjede)
+    -- Follow-up badge
     -- =======================================================================
     local badgeFrame = CreateFrame("Frame", nil, f, template)
     badgeFrame:SetPoint("TOPLEFT", timerHolder, "BOTTOMLEFT", 0, -8)
@@ -218,7 +246,7 @@ local function BuildMainFrame()
     f.badgeFrame = badgeFrame
 
     -- =======================================================================
-    -- Oppgave-seksjon (ikon + tittel + konkret oppgave)
+    -- Chore header & action
     -- =======================================================================
     local choreAnchor = CreateFrame("Frame", nil, f)
     choreAnchor:SetPoint("TOPLEFT", timerHolder, "BOTTOMLEFT", 0, -10)
@@ -226,7 +254,6 @@ local function BuildMainFrame()
     choreAnchor:SetHeight(44)
     f.choreAnchor = choreAnchor
 
-    -- Klassisk WoW-ikonramme
     local iconBg = CreateFrame("Frame", nil, choreAnchor, template)
     iconBg:SetSize(42, 42)
     iconBg:SetPoint("TOPLEFT", choreAnchor, "TOPLEFT", 0, 0)
@@ -251,7 +278,7 @@ local function BuildMainFrame()
 
     local choreTitle = choreAnchor:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     choreTitle:SetPoint("TOPLEFT", iconBg, "TOPRIGHT", 10, -2)
-    choreTitle:SetWidth(FRAME_WIDTH - 92)
+    choreTitle:SetWidth(FRAME_WIDTH - 94)
     choreTitle:SetJustifyH("LEFT")
     choreTitle:SetWordWrap(true)
     choreTitle:SetShadowOffset(0, 0)
@@ -260,7 +287,7 @@ local function BuildMainFrame()
 
     local choreMeta = choreAnchor:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     choreMeta:SetPoint("TOPLEFT", choreTitle, "BOTTOMLEFT", 0, -2)
-    choreMeta:SetWidth(FRAME_WIDTH - 92)
+    choreMeta:SetWidth(FRAME_WIDTH - 94)
     choreMeta:SetJustifyH("LEFT")
     choreMeta:SetShadowOffset(0, 0)
     choreMeta:SetTextColor(INK_MUTED[1], INK_MUTED[2], INK_MUTED[3])
@@ -276,7 +303,7 @@ local function BuildMainFrame()
     f.choreAction = choreAction
 
     -- =======================================================================
-    -- Profftips-boks ("Slik blir du skikkelig god på dette")
+    -- Pro tip box
     -- =======================================================================
     local tipBox = CreateFrame("Frame", nil, f, template)
     tipBox:SetPoint("TOPLEFT", choreAction, "BOTTOMLEFT", -2, -10)
@@ -319,28 +346,28 @@ local function BuildMainFrame()
     f.tipBody = tipBody
 
     -- =======================================================================
-    -- Knapper: "Har gjort det" + "Nytt tips"
+    -- Action buttons
     -- =======================================================================
     local doneBtn = CreateFrame("Button", "FlyingHouseworkDoneButton", f, "UIPanelButtonTemplate")
-    doneBtn:SetSize(188, 28)
+    doneBtn:SetSize(196, 28)
     doneBtn:SetPoint("TOPLEFT", tipBox, "BOTTOMLEFT", 0, -12)
-    doneBtn:SetText("Har gjort det")
+    doneBtn:SetText(NS.T("BTN_DONE"))
     doneBtn:SetScript("OnClick", function()
         NS.UI.HandleDoneClick()
     end)
     f.doneBtn = doneBtn
 
     local skipBtn = CreateFrame("Button", "FlyingHouseworkNextButton", f, "UIPanelButtonTemplate")
-    skipBtn:SetSize(136, 28)
+    skipBtn:SetSize(134, 28)
     skipBtn:SetPoint("LEFT", doneBtn, "RIGHT", 12, 0)
-    skipBtn:SetText("Nytt tips")
+    skipBtn:SetText(NS.T("BTN_NEXT"))
     skipBtn:SetScript("OnClick", function()
         NS.UI.HandleSkipClick()
     end)
     f.skipBtn = skipBtn
 
     -- =======================================================================
-    -- Bunntekst: Klassisk WoW Husarbeid-ferdighetsbar + neste oppfølging
+    -- Footer: Housework 1–300 skill bar (times) + Total minutes spent
     -- =======================================================================
     local divider = f:CreateTexture(nil, "ARTWORK")
     divider:SetPoint("TOPLEFT", doneBtn, "BOTTOMLEFT", 0, -10)
@@ -351,7 +378,7 @@ local function BuildMainFrame()
 
     local skillHolder = CreateFrame("Frame", nil, f, template)
     skillHolder:SetPoint("TOPLEFT", divider, "BOTTOMLEFT", 0, -8)
-    skillHolder:SetSize(195, 16)
+    skillHolder:SetSize(166, 16)
     if skillHolder.SetBackdrop then
         skillHolder:SetBackdrop({
             bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -377,12 +404,12 @@ local function BuildMainFrame()
     skillText:SetShadowOffset(1, -1)
     f.skillText = skillText
 
-    local todayText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    todayText:SetPoint("RIGHT", divider, "RIGHT", 0, -16)
-    todayText:SetJustifyH("RIGHT")
-    todayText:SetShadowOffset(0, 0)
-    todayText:SetTextColor(INK_MUTED[1], INK_MUTED[2], INK_MUTED[3])
-    f.todayText = todayText
+    local minutesText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    minutesText:SetPoint("RIGHT", divider, "RIGHT", 0, -16)
+    minutesText:SetJustifyH("RIGHT")
+    minutesText:SetShadowOffset(0, 0)
+    minutesText:SetTextColor(INK_MUTED[1], INK_MUTED[2], INK_MUTED[3])
+    f.minutesText = minutesText
 
     local upcomingText = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     upcomingText:SetPoint("TOPLEFT", skillHolder, "BOTTOMLEFT", 0, -6)
@@ -403,32 +430,43 @@ local function BuildMainFrame()
 end
 
 -- ===========================================================================
--- Dynamisk layout og visning
+-- Dynamic layout & localized rendering
 -- ===========================================================================
-function NS.UI.UpdateSoundIcon()
-    if not mainFrame or not mainFrame.soundBtn then return end
+function NS.UI.UpdateHeaderControls()
+    if not mainFrame then return end
     local on = NS.db and NS.db.settings.sound
-    if on then
-        mainFrame.soundBtn.tex:SetVertexColor(1, 0.88, 0.45, 1)
-    else
-        mainFrame.soundBtn.tex:SetVertexColor(0.45, 0.40, 0.35, 0.55)
+    if mainFrame.soundBtn then
+        if on then
+            mainFrame.soundBtn.tex:SetVertexColor(1, 0.88, 0.45, 1)
+        else
+            mainFrame.soundBtn.tex:SetVertexColor(0.45, 0.40, 0.35, 0.55)
+        end
     end
+    if mainFrame.langBtn then
+        mainFrame.langBtn.label:SetText(NS.GetLang() == "no" and "No" or "En")
+    end
+    mainFrame.doneBtn:SetText(NS.T("BTN_DONE"))
+    mainFrame.skipBtn:SetText(NS.T("BTN_NEXT"))
 end
 
 local function UpdateFooter()
     if not mainFrame or not NS.db then return end
     local skill = NS.db.skill or 1
     mainFrame.skillBar:SetValue(skill)
-    mainFrame.skillText:SetText(string.format("Husarbeid %d/%d", skill, MAX_SKILL))
-    mainFrame.todayText:SetText(string.format("I dag: %d  ·  Totalt: %d",
-        NS.db.todayCompleted or 0, NS.db.totalCompleted or 0))
+    mainFrame.skillText:SetText(NS.T("SKILL_BAR", skill, MAX_SKILL))
+
+    local todayStr = NS.FormatDurationMinutes(NS.db.todayMinutes or 0)
+    local totalStr = NS.FormatDurationMinutes(NS.db.totalMinutes or 0)
+    mainFrame.minutesText:SetText(NS.T("STATS_MINUTES", todayStr, totalStr))
 
     local item, chore, waitMin = NS.GetNextUpcomingFollowUp()
     if item and chore then
+        local txt = NS.GetChoreText(chore)
+        local title = txt and txt.title or ""
         if waitMin <= 0 then
-            mainFrame.upcomingText:SetText("Oppfølging klar: " .. chore.title)
+            mainFrame.upcomingText:SetText(NS.T("UPCOMING_READY", title))
         else
-            mainFrame.upcomingText:SetText(string.format("Neste oppfølging: %s (om ca. %d min)", chore.title, waitMin))
+            mainFrame.upcomingText:SetText(NS.T("UPCOMING_WAIT", title, waitMin))
         end
         mainFrame.upcomingText:Show()
     else
@@ -441,7 +479,6 @@ local function RelayoutFrame()
     if not mainFrame then return end
     local f = mainFrame
 
-    -- Plasser oppgave-ankeret avhengig av om oppfølgingsmerket vises
     f.choreAnchor:ClearAllPoints()
     if f.badgeFrame:IsShown() then
         f.choreAnchor:SetPoint("TOPLEFT", f.badgeFrame, "BOTTOMLEFT", 0, -8)
@@ -451,15 +488,12 @@ local function RelayoutFrame()
         f.choreAnchor:SetPoint("TOPRIGHT", f.timerBar:GetParent(), "BOTTOMRIGHT", 0, -10)
     end
 
-    -- Sørg for at oppgaveankeret rommer høyde på flerspaltet tittel
     local headerH = math.max(42, (f.choreTitle:GetStringHeight() or 18) + (f.choreMeta:GetStringHeight() or 12) + 8)
     f.choreAnchor:SetHeight(headerH)
 
-    -- Tilpass profftips-boksen til teksten
     local tipH = (f.tipBody:GetStringHeight() or 36) + 36
     f.tipBox:SetHeight(math.max(64, tipH))
 
-    -- Beregn total vindushøyde fra bunn-elementet
     local badgeH = f.badgeFrame:IsShown() and 30 or 0
     local actionH = f.choreAction:GetStringHeight() or 30
     local upcomingH = (f.upcomingText:IsShown() and ((f.upcomingText:GetStringHeight() or 12) + 8)) or 0
@@ -472,33 +506,56 @@ function NS.UI.DisplayChore(chore, followUpInfo)
     local f = BuildMainFrame()
     currentChore = chore
     currentFollowUp = followUpInfo
-
     if not chore then return end
+
+    local txt = NS.GetChoreText(chore)
+    if not txt then return end
 
     if followUpInfo then
         local ago = NS.FormatTimeAgo(followUpInfo.triggeredAt)
-        local reason = followUpInfo.reason or "Oppfølging"
-        f.badgeFrame.text:SetText(string.format("Oppfølging  ·  %s (%s)", reason, ago))
+        local reason = NS.GetFollowUpReason(followUpInfo)
+        f.badgeFrame.text:SetText(NS.T("FOLLOWUP_BADGE", reason, ago))
         f.badgeFrame:Show()
     else
         f.badgeFrame:Hide()
     end
 
     f.choreIcon:SetTexture(chore.icon or "Interface\\Icons\\INV_Misc_Broom_01")
-    f.choreTitle:SetText(chore.title)
+    f.choreTitle:SetText(txt.title)
 
-    local catLabel = NS.CategoryLabels[chore.category] or "Husarbeid"
+    local catLabel = NS.GetCategoryLabel(chore.category)
     local lastTs = NS.db and NS.db.lastDone and NS.db.lastDone[chore.id]
-    local historyStr = lastTs and ("sist " .. NS.FormatTimeAgo(lastTs)) or "ny oppgave"
-    f.choreMeta:SetText(string.format("%s  ·  %s  ·  %s", catLabel, chore.durationLabel or "2 min", historyStr))
+    local historyStr = lastTs and NS.T("META_LAST", NS.FormatTimeAgo(lastTs)) or NS.T("META_NEW")
+    f.choreMeta:SetText(string.format("%s  ·  %s  ·  %s", catLabel, txt.durationLabel or "2 min", historyStr))
 
-    f.choreAction:SetText(chore.action)
-    f.tipHeading:SetText(chore.proTipTitle or "Profftips")
-    f.tipBody:SetText(chore.proTip or "")
+    f.choreAction:SetText(txt.action)
+    f.tipHeading:SetText(txt.proTipTitle or NS.T("PROTIP_DEFAULT"))
+    f.tipBody:SetText(txt.proTip or "")
 
+    NS.UI.UpdateHeaderControls()
     UpdateFooter()
-    NS.UI.UpdateSoundIcon()
     RelayoutFrame()
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, RelayoutFrame)
+    end
+end
+
+function NS.UI.RefreshLanguage()
+    if not mainFrame then return end
+    NS.UI.UpdateHeaderControls()
+    if not NS.activeFlight then
+        mainFrame.routeText:SetText(NS.T("ROUTE_READY"))
+        mainFrame.timerText:SetText(NS.T("NO_ACTIVE_FLIGHT"))
+    elseif NS.activeFlight.landed then
+        local dst = NS.NormalizeNodeName(NS.activeFlight.dst)
+        mainFrame.timerText:SetText(NS.T("FLIGHT_LANDED", dst ~= "" and dst or NS.T("DEST_FALLBACK"),
+            NS.FormatCountdown(NS.activeFlight.estSec or 0, false)))
+    end
+    if currentChore then
+        NS.UI.DisplayChore(currentChore, currentFollowUp)
+    else
+        UpdateFooter()
+    end
 end
 
 local function GetCurrentRemainingSec()
@@ -514,16 +571,12 @@ function NS.UI.ShowSuggestion(remainingSec)
     local chore, fu = NS.PickNextChore(remainingSec or GetCurrentRemainingSec())
     f:Show()
     NS.UI.DisplayChore(chore, fu)
-    if C_Timer and C_Timer.After then
-        C_Timer.After(0, RelayoutFrame)
-    end
 end
 
 function NS.UI.HandleDoneClick()
     if not currentChore then return end
     NS.CompleteChore(currentChore)
     local rem = GetCurrentRemainingSec()
-    -- Vis umiddelbart et nytt tips som passer gjenværende tid
     local nextChore, nextFu = NS.PickNextChore(rem)
     NS.UI.DisplayChore(nextChore, nextFu)
 end
@@ -538,13 +591,15 @@ function NS.UI.HandleSkipClick()
 end
 
 -- ===========================================================================
--- Flyhendelser fra Engine.lua
+-- Flight events from Engine.lua
 -- ===========================================================================
 function NS.UI.OnFlightStart(flight)
     local f = BuildMainFrame()
     local src = NS.NormalizeNodeName(flight.src)
     local dst = NS.NormalizeNodeName(flight.dst)
-    f.routeText:SetText(string.format("%s  →  %s", src ~= "" and src or "Avgang", dst ~= "" and dst or "Destinasjon"))
+    f.routeText:SetText(string.format("%s  →  %s",
+        src ~= "" and src or NS.T("ORIGIN_FALLBACK"),
+        dst ~= "" and dst or NS.T("DEST_FALLBACK")))
 
     f.timerBar:SetMinMaxValues(0, math.max(1, flight.estSec or 180))
     f.timerBar:SetValue(flight.estSec or 180)
@@ -553,11 +608,9 @@ function NS.UI.OnFlightStart(flight)
     local isEst = (flight.source == "estimated" or flight.source == "unknown")
     local label
     if flight.source == "unknown" then
-        label = "Flytid måles første gang — tar ca. " .. NS.FormatMinutesUp(flight.estSec)
+        label = NS.T("FLIGHT_UNKNOWN", NS.FormatMinutesUp(flight.estSec))
     else
-        label = string.format("Flytid: %s (%s)",
-            NS.FormatCountdown(flight.estSec, isEst),
-            NS.FormatMinutesUp(flight.estSec))
+        label = NS.T("FLIGHT_START", NS.FormatCountdown(flight.estSec, isEst), NS.FormatMinutesUp(flight.estSec))
     end
     f.timerText:SetText(label)
 
@@ -574,17 +627,16 @@ function NS.UI.OnFlightTick(flight, elapsed, remaining)
         mainFrame.timerBar:SetValue(remaining)
         if remaining <= 15 and flight.source ~= "unknown" then
             mainFrame.timerBar:SetStatusBarColor(0.85, 0.58, 0.12, 0.95)
-            mainFrame.timerText:SetText("Snart framme! " .. NS.FormatCountdown(remaining, isEst))
+            mainFrame.timerText:SetText(NS.T("FLIGHT_SOON", NS.FormatCountdown(remaining, isEst)))
         else
             mainFrame.timerBar:SetStatusBarColor(0.16, 0.48, 0.78, 0.95)
-            mainFrame.timerText:SetText("Flytid igjen: " .. NS.FormatCountdown(remaining, isEst))
+            mainFrame.timerText:SetText(NS.T("FLIGHT_REMAINING", NS.FormatCountdown(remaining, isEst)))
         end
     else
-        -- Hvis en ukjent/estimert flytur tar litt lenger tid enn anslått
         mainFrame.timerBar:SetMinMaxValues(0, 1)
         mainFrame.timerBar:SetValue(1)
         mainFrame.timerBar:SetStatusBarColor(0.55, 0.45, 0.18, 0.95)
-        mainFrame.timerText:SetText("Snart framme · fløyet " .. NS.FormatCountdown(elapsed, false))
+        mainFrame.timerText:SetText(NS.T("FLIGHT_OVERRUN", NS.FormatCountdown(elapsed, false)))
     end
 end
 
@@ -595,13 +647,12 @@ function NS.UI.OnFlightEnd(flight, actualSec)
     mainFrame.timerBar:SetStatusBarColor(0.18, 0.62, 0.28, 0.95)
     local dst = NS.NormalizeNodeName(flight.dst)
     local mins = NS.FormatCountdown(actualSec or 0, false)
-    mainFrame.timerText:SetText(string.format("Landet i %s (%s) — rakk du det?", dst ~= "" and dst or "mål", mins))
+    mainFrame.timerText:SetText(NS.T("FLIGHT_LANDED", dst ~= "" and dst or NS.T("DEST_FALLBACK"), mins))
     UpdateFooter()
 end
 
 function NS.UI.HideForCombat()
     if mainFrame and mainFrame:IsShown() then
-        -- Ikke skjul mens du faktisk sitter trygt på flight path
         if not (UnitOnTaxi and UnitOnTaxi("player")) then
             mainFrame:Hide()
         end
@@ -609,7 +660,7 @@ function NS.UI.HideForCombat()
 end
 
 -- ===========================================================================
--- Flight Map Tooltip-tillegg (viser flytid før du klikker!)
+-- Flight Map tooltip hook
 -- ===========================================================================
 local function HookTaxiTooltip()
     if not TaxiNodeOnButtonEnter or not hooksecurefunc then return end
@@ -631,7 +682,7 @@ local function HookTaxiTooltip()
         local isEst = (source == "estimated" or source == "unknown")
 
         if GameTooltip and GameTooltip:IsShown() then
-            GameTooltip:AddLine(string.format("Flytid: %s (%s)  ·  Flying Housework",
+            GameTooltip:AddLine(NS.T("TOOLTIP_FLIGHT",
                 NS.FormatCountdown(sec, isEst), NS.FormatMinutesUp(sec)), 1, 0.85, 0.35)
             GameTooltip:Show()
         end
@@ -639,8 +690,21 @@ local function HookTaxiTooltip()
 end
 
 -- ===========================================================================
--- Slash-kommandoer (supre alene eller som makro til Xbox-kontroll!)
+-- Slash commands (/fh, /housework, /language)
 -- ===========================================================================
+local function HandleLanguageArg(arg)
+    local choice = strlower(strtrim(arg or ""))
+    if choice == "en" or choice == "eng" or choice == "english" or choice == "engelsk" then
+        NS.SetLanguage("en")
+    elseif choice == "no" or choice == "nb" or choice == "nor" or choice == "norsk" or choice == "norwegian" then
+        NS.SetLanguage("no")
+    elseif choice == "toggle" then
+        NS.SetLanguage(NS.GetLang() == "en" and "no" or "en")
+    else
+        print(NS.T("CHAT_LANG_USAGE"))
+    end
+end
+
 local function PrintStatus()
     local db = NS.db
     if not db then return end
@@ -649,20 +713,25 @@ local function PrintStatus()
     for _ in pairs(db.flightTimes[faction] or {}) do
         learnedCount = learnedCount + 1
     end
-    print(string.format("|cffffd100Flying Housework:|r Husarbeid %d/%d · Fullført i dag: %d (totalt %d) · Lærte ruter: %d",
-        db.skill or 1, MAX_SKILL, db.todayCompleted or 0, db.totalCompleted or 0, learnedCount))
+    print(NS.T("CHAT_STATUS_HEAD",
+        db.skill or 1,
+        MAX_SKILL,
+        NS.FormatDurationMinutes(db.todayMinutes or 0),
+        NS.FormatDurationMinutes(db.totalMinutes or 0),
+        learnedCount))
 
     NS.PruneFollowUps()
     if #db.pendingFollowUps == 0 then
-        print("  Ingen aktive oppfølginger akkurat nå.")
+        print(NS.T("CHAT_STATUS_NONE"))
     else
         local now = time()
         for _, item in ipairs(db.pendingFollowUps) do
             local chore = NS.ChoresById[item.choreId]
             if chore then
+                local txt = NS.GetChoreText(chore)
                 local waitMin = math.ceil((item.readyAt - now) / 60)
-                local statusStr = (waitMin <= 0) and "klar nå!" or string.format("om ca. %d min", waitMin)
-                print(string.format("  · Oppfølging: %s (%s)", chore.title, statusStr))
+                local statusStr = (waitMin <= 0) and NS.T("CHAT_READY_NOW") or NS.T("CHAT_IN_MIN", waitMin)
+                print(NS.T("CHAT_STATUS_ITEM", txt and txt.title or chore.id, statusStr))
             end
         end
     end
@@ -683,6 +752,7 @@ local function RegisterSlashCommands()
                 if not currentChore then
                     NS.UI.ShowSuggestion(180)
                 else
+                    NS.UI.UpdateHeaderControls()
                     UpdateFooter()
                     RelayoutFrame()
                     f:Show()
@@ -691,12 +761,12 @@ local function RegisterSlashCommands()
         elseif cmd == "test" then
             local sec = tonumber(arg) or 180
             NS.StartTestFlight(sec)
-            print(string.format("|cffffd100Flying Housework:|r Startet testflytur (%d sek).", sec))
+            print(NS.T("CHAT_TEST_START", sec))
         elseif cmd == "done" or cmd == "ferdig" then
             if mainFrame and mainFrame:IsShown() and currentChore then
                 NS.UI.HandleDoneClick()
             else
-                print("|cffffd100Flying Housework:|r Ingen oppgave oppe. Skriv /fh for å åpne.")
+                print(NS.T("CHAT_NO_OPEN_CHORE"))
             end
         elseif cmd == "next" or cmd == "ny" or cmd == "nytt" then
             if mainFrame and mainFrame:IsShown() then
@@ -704,33 +774,38 @@ local function RegisterSlashCommands()
             else
                 NS.UI.ShowSuggestion(180)
             end
-        elseif cmd == "lyd" or cmd == "sound" then
+        elseif cmd == "language" or cmd == "lang" or cmd == "sprak" or cmd == "språk" then
+            HandleLanguageArg(arg)
+        elseif cmd == "sound" or cmd == "lyd" then
             if NS.db then
                 NS.db.settings.sound = not NS.db.settings.sound
-                NS.UI.UpdateSoundIcon()
-                print("|cffffd100Flying Housework:|r Landingslyd er nå " .. (NS.db.settings.sound and "på." or "av."))
+                NS.UI.UpdateHeaderControls()
+                print(NS.db.settings.sound and NS.T("CHAT_SOUND_ON") or NS.T("CHAT_SOUND_OFF"))
             end
-        elseif cmd == "vask" then
+        elseif cmd == "laundry" or cmd == "vask" then
             local min = tonumber(arg) or 65
-            NS.QueueFollowUp("laundry_hang", min, 720, "Du satte på klesvasken")
+            NS.QueueFollowUp("laundry_hang", min, 720, "You started the laundry", "Du satte på klesvasken")
             UpdateFooter()
-            print(string.format("|cffffd100Flying Housework:|r Oppfølging «Heng opp klesvasken» klar om ca. %d min.", min))
+            print(NS.T("CHAT_LAUNDRY_SET", min))
         elseif cmd == "status" or cmd == "logg" then
             PrintStatus()
         elseif cmd == "resetpos" then
             if NS.db then NS.db.pos = nil end
             if mainFrame then ApplyFramePosition(mainFrame) end
-            print("|cffffd100Flying Housework:|r Vindusposisjon tilbakestilt.")
+            print(NS.T("CHAT_POS_RESET"))
         else
-            print("|cffffd100Flying Housework kommandoer:|r")
-            print("  /fh              – åpne/lukk vinduet")
-            print("  /fh test [sek]   – test en flytur (f.eks. /fh test 90)")
-            print("  /fh done         – marker oppgaven ferdig og få nytt tips")
-            print("  /fh next         – hopp til et nytt tips")
-            print("  /fh vask [min]   – legg inn påminnelse om å henge opp klesvask")
-            print("  /fh lyd          – slå landingsvarsel av/på")
-            print("  /fh status       – vis ferdighet, fullførte og oppfølginger")
-            print("  /fh resetpos     – tilbakestill vindusposisjon")
+            print(NS.T("CHAT_HELP_HEADER"))
+            for i = 1, 9 do
+                print(NS.T("CHAT_HELP_" .. i))
+            end
+        end
+    end
+
+    -- Dedicated /language command as requested
+    if not SlashCmdList.FHLANGUAGE then
+        SLASH_FHLANGUAGE1 = "/language"
+        SlashCmdList.FHLANGUAGE = function(msg)
+            HandleLanguageArg(msg)
         end
     end
 end
