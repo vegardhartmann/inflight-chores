@@ -13,7 +13,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART_DIR = os.path.join(ROOT, "art")
-MEDIA_DIR = os.path.join(ROOT, "FlyingHousework", "Media")
+MEDIA_DIR = os.path.join(ROOT, "Media")
+RELEASE_DIR = os.path.join(ROOT, "release")
 
 
 def decode_rgba(src_path: str, width: int, height: int, crop: str = None) -> bytearray:

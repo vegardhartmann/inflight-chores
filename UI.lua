@@ -1,5 +1,5 @@
--- Flying Housework: World of Warcraft: Forever UI, Taxi tooltip hook,
--- language switcher (/language and /fh language), and slash commands.
+-- InFlight Chores: World of Warcraft: Forever & Classic Era UI, Taxi tooltip hook,
+-- language switcher (/language and /ifc language), and slash commands.
 
 local ADDON_NAME, NS = ...
 
@@ -45,7 +45,7 @@ local function BuildMainFrame()
     if mainFrame then return mainFrame end
 
     local template = BackdropTemplateMixin and "BackdropTemplate" or nil
-    local f = CreateFrame("Frame", "FlyingHouseworkFrame", UIParent, template)
+    local f = CreateFrame("Frame", "InFlightChoresFrame", UIParent, template)
     f:SetWidth(FRAME_WIDTH)
     f:SetHeight(340)
     f:SetFrameStrata("MEDIUM")
@@ -348,7 +348,7 @@ local function BuildMainFrame()
     -- =======================================================================
     -- Action buttons
     -- =======================================================================
-    local doneBtn = CreateFrame("Button", "FlyingHouseworkDoneButton", f, "UIPanelButtonTemplate")
+    local doneBtn = CreateFrame("Button", "InFlightChoresDoneButton", f, "UIPanelButtonTemplate")
     doneBtn:SetSize(196, 28)
     doneBtn:SetPoint("TOPLEFT", tipBox, "BOTTOMLEFT", 0, -12)
     doneBtn:SetText(NS.T("BTN_DONE"))
@@ -357,7 +357,7 @@ local function BuildMainFrame()
     end)
     f.doneBtn = doneBtn
 
-    local skipBtn = CreateFrame("Button", "FlyingHouseworkNextButton", f, "UIPanelButtonTemplate")
+    local skipBtn = CreateFrame("Button", "InFlightChoresNextButton", f, "UIPanelButtonTemplate")
     skipBtn:SetSize(134, 28)
     skipBtn:SetPoint("LEFT", doneBtn, "RIGHT", 12, 0)
     skipBtn:SetText(NS.T("BTN_NEXT"))
@@ -422,7 +422,7 @@ local function BuildMainFrame()
 
     ApplyFramePosition(f)
     if UISpecialFrames then
-        table.insert(UISpecialFrames, "FlyingHouseworkFrame")
+        table.insert(UISpecialFrames, "InFlightChoresFrame")
     end
     f:Hide()
     mainFrame = f
@@ -738,9 +738,11 @@ local function PrintStatus()
 end
 
 local function RegisterSlashCommands()
-    SLASH_FLYINGHOUSEWORK1 = "/fh"
-    SLASH_FLYINGHOUSEWORK2 = "/housework"
-    SlashCmdList.FLYINGHOUSEWORK = function(msg)
+    SLASH_INFLIGHTCHORES1 = "/ifc"
+    SLASH_INFLIGHTCHORES2 = "/chores"
+    SLASH_INFLIGHTCHORES3 = "/inflightchores"
+    SLASH_INFLIGHTCHORES4 = "/fh"
+    SlashCmdList.INFLIGHTCHORES = function(msg)
         local cmd, arg = strtrim(msg or ""):match("^(%S*)%s*(.*)$")
         cmd = strlower(cmd or "")
 
@@ -801,10 +803,10 @@ local function RegisterSlashCommands()
         end
     end
 
-    -- Dedicated /language command as requested
-    if not SlashCmdList.FHLANGUAGE then
-        SLASH_FHLANGUAGE1 = "/language"
-        SlashCmdList.FHLANGUAGE = function(msg)
+    -- Dedicated /language command
+    if not SlashCmdList.IFCLANGUAGE then
+        SLASH_IFCLANGUAGE1 = "/language"
+        SlashCmdList.IFCLANGUAGE = function(msg)
             HandleLanguageArg(msg)
         end
     end

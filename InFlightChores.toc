@@ -1,0 +1,16 @@
+## Interface: 16001, 11509
+## Title: InFlight Chores
+## Notes: Shows flight path duration and suggests everyday housework with pro tips while you fly.
+## Author: Vegard Hartmann
+## Version: 1.1.0
+## IconTexture: Interface\AddOns\InFlightChores\Media\crest
+## SavedVariables: InFlightChoresDB
+## X-License: MIT
+## X-Website: https://github.com/vegardhartmann/inflight-chores
+## X-Curse-Project-ID:
+## X-Wago-ID:
+
+FlightTimes.lua
+Chores.lua
+Engine.lua
+UI.lua

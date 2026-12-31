@@ -1,0 +1,13 @@
+package-as: InFlightChores
+
+ignore:
+  - .github
+  - .gitignore
+  - .pkgmeta
+  - art
+  - scripts
+  - release
+  - installer.sh
+  - CURSEFORGE.md
+  - CHANGELOG.md
+  - README.md

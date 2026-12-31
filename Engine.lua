@@ -1,4 +1,4 @@
--- Flying Housework: Flight tracking, priority-tiered chore engine, follow-up chains,
+-- InFlight Chores: Flight tracking, priority-tiered chore engine, follow-up chains,
 -- time-spent tracking (minutes) and Housework skill (1–300 completions).
 
 local ADDON_NAME, NS = ...
@@ -11,8 +11,8 @@ local LANDING_WARNING_SEC = 15
 -- SavedVariables setup & migration
 -- ===========================================================================
 local function EnsureDB()
-    FlyingHouseworkDB = FlyingHouseworkDB or {}
-    local db = FlyingHouseworkDB
+    InFlightChoresDB = InFlightChoresDB or {}
+    local db = InFlightChoresDB
     local prevVersion = db.version or 0
 
     db.flightTimes = db.flightTimes or { Alliance = {}, Horde = {} }

@@ -1,5 +1,6 @@
-# Endringslogg – Flying Housework
+# Endringslogg – InFlight Chores
 
+- **2026-12-31 02:15** – Døpt om til **InFlight Chores** (`InFlightChores`), lagt til støtte for både WoW: Forever (`16001`) og Classic Era (`11509`), MIT-lisens, `.pkgmeta`, GitHub Actions med BigWigs Packager, 512×512 PNG-logo, ferdig CurseForge-zip og opplastingsguide (`CURSEFORGE.md`). Publisert til offentlig repo `vegardhartmann/inflight-chores`.
 - **2026-12-31 01:18** – v1.1.0 etter første test i WoW: Forever:
   - Oversatt hele addonet til engelsk som standard (inkludert alle 37 oppgaver og profftips), med norsk som valgfritt språk via `/language [en|no]`, `/fh language [en|no]` og en `En`/`No`-knapp i toppbanneret.
   - Lagt inn prioritetsnivåer (`tier 1–3`) slik at vanlige hverdagsoppgaver (oppvaskmaskin, klesvask, benker, spisebord, søppel, gang) alltid foreslås før mer langsiktig vedlikehold (avkalking, filtre, dørhåndtak).

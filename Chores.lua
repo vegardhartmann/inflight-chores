@@ -1,4 +1,4 @@
--- Flying Housework: Curated household chores with pro-tips, priority tiers,
+-- InFlight Chores: Curated household chores with pro-tips, priority tiers,
 -- estimated minutes, and multi-step follow-up chains (English & Norwegian).
 --
 -- Priority tiers:
